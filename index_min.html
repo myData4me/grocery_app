@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grocery Order</title>
+
+<style>
+body{
+  font-family: system-ui, sans-serif;
+  background:#f6f7fb;
+  margin:0;
+  padding:20px;
+}
+
+.container{
+  max-width:900px;
+  margin:auto;
+}
+
+h1{
+  text-align:center;
+  margin-bottom:6px;
+}
+
+.subtitle{
+  text-align:center;
+  color:#666;
+  margin-bottom:20px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));
+  gap:14px;
+  margin-bottom:20px;
+}
+
+.card{
+  background:#fff;
+  border:1px solid #eee;
+  border-radius:14px;
+  padding:16px;
+  text-align:center;
+}
+
+.icon{
+  font-size:34px;
+  margin-bottom:8px;
+}
+
+.name{
+  font-weight:600;
+  margin-bottom:4px;
+}
+
+.price{
+  color:#16a34a;
+  font-weight:600;
+  font-size:14px;
+  margin-bottom:10px;
+}
+
+.qty{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+}
+
+.btn{
+  width:30px;
+  height:30px;
+  border:1px solid #ddd;
+  background:#f9f9f9;
+  cursor:pointer;
+  border-radius:6px;
+}
+
+input{
+  width:50px;
+  text-align:center;
+  border:1px solid #ddd;
+  border-radius:6px;
+  padding:4px;
+}
+
+.summary{
+  background:#fff;
+  border:1px solid #eee;
+  border-radius:12px;
+  padding:14px;
+}
+
+.row{
+  display:flex;
+  justify-content:space-between;
+  font-size:14px;
+  padding:4px 0;
+}
+
+.total{
+  margin-top:10px;
+  border-top:1px solid #eee;
+  padding-top:10px;
+  font-weight:700;
+}
+
+.form{
+  margin-top:14px;
+}
+
+.form input{
+  width:100%;
+  margin:6px 0 12px;
+  padding:10px;
+  border:1px solid #ddd;
+  border-radius:8px;
+}
+
+button.submit{
+  width:100%;
+  padding:12px;
+  background:#25D366;
+  border:none;
+  color:#fff;
+  font-weight:600;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.empty{
+  color:#888;
+  font-style:italic;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🛒 Rangeeth Grocery Order</h1>
+<p class="subtitle">Simple and fast ordering via WhatsApp</p>
+
+<div id="items" class="grid"></div>
+
+<div class="summary">
+  <h3>Order Summary</h3>
+  <div id="summary">
+    <div class="empty">No items selected</div>
+  </div>
+  <div class="total">Total: <span id="total">₹0</span></div>
+</div>
+
+<div class="form">
+  <input id="name" placeholder="Your name">
+  <input id="phone" placeholder="Phone number">
+
+  <button class="submit" onclick="sendOrder()">
+    Submit via WhatsApp
+  </button>
+</div>
+
+</div>
+
+<script>
+
+const prices = {
+  rice: 30,
+  potato: 30,
+  onion: 40,
+  carrot: 37,
+  cabbage: 23,
+  mango: 57,
+  milk: 67,
+  egg: 5,
+  sugar: 49,
+  salt: 8,
+  oil: 30,
+  dal: 41,
+  bread: 27,
+};
+
+const names = {
+  rice: "Rice",
+  potato: "Potato",
+  onion: "Onion",
+  carrot: "Carrot",
+  cabbage: "Cabbage",
+  mango: "Mango",
+  milk: "Milk",
+  egg: "Egg",
+  sugar: "Sugar",
+  salt: "Salt",
+  oil: "Oil",
+  dal: "Dal",
+  bread: "Bread"
+};
+
+const icons = {
+  rice: "🌾",
+  wheat: "🌾",
+  potato: "🥔",
+  onion: "🧅",
+  tomato: "🍅",
+  carrot: "🥕",
+  cabbage: "🥬",
+  cauliflower: "🥦",
+  spinach: "🥬",
+  brinjal: "🍆",
+  chilli: "🌶️",
+  garlic: "🧄",
+  ginger: "🫚",
+  lemon: "🍋",
+  banana: "🍌",
+  apple: "🍎",
+  mango: "🥭",
+  milk: "🥛",
+  egg: "🥚",
+  sugar: "🍚",
+  salt: "🧂",
+  oil: "🫒",
+  dal: "🫘",
+  bread: "🍞"
+};
+
+// render cards
+const container = document.getElementById("items");
+
+Object.keys(prices).forEach(item => {
+  container.innerHTML += `
+    <div class="card">
+      <div class="icon">${icons[item]}</div>
+      <div class="name">${names[item]}</div>
+      <div class="price">₹${prices[item]} / kg</div>
+
+      <div class="qty">
+        <button class="btn" onclick="change('${item}', -1)">-</button>
+        <input id="${item}" type="number" value="0" min="0" oninput="update()">
+        <button class="btn" onclick="change('${item}', 1)">+</button>
+      </div>
+    </div>
+  `;
+});
+
+function change(item, d){
+  const el = document.getElementById(item);
+  let v = parseInt(el.value) || 0;
+  v = Math.max(0, v + d);
+  el.value = v;
+  update();
+}
+
+function update(){
+  let html = "";
+  let total = 0;
+
+  Object.keys(prices).forEach(item => {
+    const qty = parseInt(document.getElementById(item).value) || 0;
+
+    if(qty > 0){
+      const sum = qty * prices[item];
+      total += sum;
+
+      html += `
+        <div class="row">
+          <span>${names[item]} × ${qty}</span>
+          <span>₹${sum}</span>
+        </div>
+      `;
+    }
+  });
+
+  document.getElementById("summary").innerHTML =
+    html || '<div class="empty">No items selected</div>';
+
+  document.getElementById("total").textContent = "₹" + total;
+}
+
+function sendOrder(){
+
+  const name = document.getElementById("name").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+
+  if(!name || !phone){
+    alert("Please enter details");
+    return;
+  }
+
+  let msg = `🛒 Rangeeth Grocery Order\n\n👤 ${name}\n📞 ${phone}\n\nItems:\n`;
+
+  let total = 0;
+  let has = false;
+
+  Object.keys(prices).forEach(item => {
+    const qty = parseInt(document.getElementById(item).value) || 0;
+
+    if(qty > 0){
+      has = true;
+      const sum = qty * prices[item];
+      total += sum;
+      msg += `${names[item]}: ${qty} kg = ₹${sum}\n`;
+    }
+  });
+
+  if(!has){
+    alert("Select at least one item");
+    return;
+  }
+
+  msg += `\nTotal: ₹${total}`;
+
+  window.open(
+    "https://wa.me/919400544150?text=" + encodeURIComponent(msg),
+    "_blank"
+  );
+}
+
+update();
+
+</script>
+
+</body>
+</html>
